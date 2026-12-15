@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1b6b3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="買い物表">
+  <title>買い物表</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- アプリ更新バナー -->
+  <div id="update-banner" class="update-banner hidden" role="alert">
+    <span>新しいバージョンがあります</span>
+    <button type="button" id="btn-apply-update" class="btn-update-now">更新する</button>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <h1 class="app-title" id="header-title">買い物表</h1>
+    <button type="button" id="btn-header-add-item" class="btn-header-action">＋ 商品追加</button>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="app-main">
+    <!-- タブ1：一覧画面 -->
+    <section id="view-list" class="view active" aria-label="買い物表一覧">
+      <!-- カテゴリ絞り込み -->
+      <div class="category-bar" id="category-tabs" role="tablist" aria-label="カテゴリ絞り込み"></div>
+
+      <!-- 並び替え・件数バー -->
+      <div class="toolbar">
+        <span class="item-count" id="item-count">0件</span>
+        <label class="sort-label">
+          <span>並び順：</span>
+          <select id="sort-select" class="sort-select">
+            <option value="kana">あいうえお順</option>
+            <option value="updated">更新が新しい順</option>
+            <option value="created">登録が新しい順</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- 商品カード一覧 -->
+      <div id="item-list" class="item-list"></div>
+
+      <!-- 空状態ガイド -->
+      <div id="empty-state" class="empty-state hidden">
+        <p class="empty-title" id="empty-title">まだ商品が登録されていません</p>
+        <p class="empty-desc" id="empty-desc">下の「商品を追加」ボタンから登録するか、「設定」から初期データを読み込んでください。</p>
+        <div class="empty-actions">
+          <button type="button" id="btn-empty-add-item" class="btn btn-primary">＋ 商品を追加する</button>
+          <button type="button" id="btn-empty-go-settings" class="btn btn-secondary">設定からデータを読み込む</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブ2：管理画面（商品・お店・カテゴリ） -->
+    <section id="view-manage" class="view" aria-label="商品・お店・カテゴリの管理">
+      <div class="manage-section">
+        <div class="section-head">
+          <h2>お店一覧</h2>
+          <button type="button" id="btn-open-add-store" class="btn btn-primary btn-sm">＋ お店を追加</button>
+        </div>
+        <p class="section-note">よく行くお店の位置情報を登録すると、価格入力時に自動で選ばれます。</p>
+        <div id="manage-store-list" class="manage-list"></div>
+      </div>
+
+      <div class="manage-section">
+        <div class="section-head">
+          <h2>カテゴリ一覧</h2>
+          <button type="button" id="btn-open-add-category" class="btn btn-primary btn-sm">＋ カテゴリ追加</button>
+        </div>
+        <p class="section-note">カテゴリを削除すると、所属していた商品は「その他」に移動します。</p>
+        <div id="manage-category-list" class="manage-list"></div>
+      </div>
+
+      <div class="manage-section">
+        <div class="section-head">
+          <h2>商品を追加</h2>
+          <button type="button" id="btn-manage-add-item" class="btn btn-primary btn-sm">＋ 商品を追加</button>
+        </div>
+        <p class="section-note">登録済みの商品の編集・削除は「一覧」画面の各カード右上にある「編集」から行えます。</p>
+      </div>
+    </section>
+
+    <!-- タブ3：設定画面（バックアップ・復元・GPS距離・更新） -->
+    <section id="view-settings" class="view" aria-label="設定とバックアップ">
+      <div class="manage-section">
+        <h2>GPS自動選択の範囲</h2>
+        <p class="section-note">現在地からこの距離以内にある一番近いお店を自動で選びます。範囲外の場合は手動で選びます。</p>
+        <div class="gps-radius-group" id="gps-radius-group">
+          <button type="button" class="btn-choice" data-radius="200">200m</button>
+          <button type="button" class="btn-choice" data-radius="300">300m（標準）</button>
+          <button type="button" class="btn-choice" data-radius="500">500m</button>
+        </div>
+      </div>
+
+      <div class="manage-section">
+        <h2>データのバックアップ（書き出し）</h2>
+        <p class="section-note">データはすべてこのiPhone内に保存されています。機種変更や万が一に備えて控えを保存できます。</p>
+        <div class="stack-buttons">
+          <button type="button" id="btn-export-file" class="btn btn-primary">ファイルに保存する（JSON）</button>
+          <button type="button" id="btn-export-copy" class="btn btn-secondary">バックアップ文字をコピーする</button>
+        </div>
+      </div>
+
+      <div class="manage-section">
+        <h2>データの復元・初期データの読み込み</h2>
+        <p class="section-note">保存したバックアップファイルや初期データを読み込みます（現在のデータは上書きされます）。</p>
+        <div class="stack-buttons">
+          <label class="btn btn-secondary file-btn-label">
+            ファイルを選んで読み込む
+            <input type="file" id="input-import-file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <details class="fold-box">
+          <summary>コピーした文字を貼り付けて読み込む</summary>
+          <div class="fold-body">
+            <textarea id="textarea-import-json" class="text-area" rows="5" placeholder="ここにバックアップ文字（JSON）を貼り付けてください"></textarea>
+            <button type="button" id="btn-import-text" class="btn btn-primary">貼り付けたデータを読み込む</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="manage-section">
+        <h2>アプリ情報・更新</h2>
+        <p class="version-info">バージョン：<span id="app-version-label">1.0.0</span></p>
+        <div class="stack-buttons">
+          <button type="button" id="btn-check-update" class="btn btn-secondary">アプリの更新を確認する</button>
+          <button type="button" id="btn-reset-all" class="btn btn-danger-outline">すべてのデータを初期化する</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav" aria-label="メインメニュー">
+    <button type="button" class="nav-btn active" data-tab="list">
+      <span class="nav-icon" aria-hidden="true">📋</span>
+      <span class="nav-label">一覧</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="manage">
+      <span class="nav-icon" aria-hidden="true">🏪</span>
+      <span class="nav-label">お店・分類</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="settings">
+      <span class="nav-icon" aria-hidden="true">⚙️</span>
+      <span class="nav-label">設定</span>
+    </button>
+  </nav>
+
+  <!-- モーダル1：価格を入れる／編集 -->
+  <div id="modal-price" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-price-title">
+    <div class="modal-backdrop" data-close="modal-price"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-price-title">価格を入れる</h2>
+        <button type="button" class="btn-close" data-close="modal-price" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="target-item-box">
+          <div class="target-item-name" id="price-item-name"></div>
+          <div class="target-item-memo" id="price-item-memo"></div>
+        </div>
+
+        <!-- GPSステータス -->
+        <div class="gps-status-row">
+          <div id="gps-status-text" class="gps-status">位置情報を確認中…</div>
+          <button type="button" id="btn-retry-gps" class="btn-inline">再取得</button>
+        </div>
+
+        <!-- お店選択 -->
+        <div class="form-group">
+          <label class="form-label">お店を選ぶ（1タップで変更できます）</label>
+          <div id="price-store-buttons" class="choice-grid"></div>
+          <div id="price-no-store-guide" class="inline-guide hidden">
+            <p>まだお店が登録されていません。</p>
+            <button type="button" id="btn-goto-add-store-from-price" class="btn btn-secondary btn-sm">＋ お店を登録する</button>
+          </div>
+        </div>
+
+        <!-- 価格入力 -->
+        <div class="form-group">
+          <label class="form-label" for="input-price-value">価格（税込）</label>
+          <div class="price-input-wrap">
+            <input type="text" id="input-price-value" class="price-input" inputmode="numeric" pattern="[0-9]*" placeholder="例：298" autocomplete="off">
+            <span class="price-unit">円</span>
+          </div>
+          <div id="current-store-price-hint" class="field-hint hidden"></div>
+        </div>
+
+        <!-- 税込計算ボタン -->
+        <div class="tax-box">
+          <div class="tax-label">税抜価格を入れた場合（端数切り捨て）：</div>
+          <div class="tax-buttons">
+            <button type="button" id="btn-tax-8" class="btn btn-tax">＋8%（食品など）</button>
+            <button type="button" id="btn-tax-10" class="btn btn-tax">＋10%（日用品など）</button>
+          </div>
+          <div id="tax-applied-banner" class="tax-applied hidden">
+            <span id="tax-applied-text"></span>
+            <button type="button" id="btn-tax-undo" class="btn-inline">税抜に戻す</button>
+          </div>
+        </div>
+
+        <div id="price-form-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-save-price" class="btn btn-primary btn-lg">この価格で保存する</button>
+        <button type="button" id="btn-delete-price" class="btn btn-danger-outline hidden">このお店の価格を消す</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル2：商品の追加・編集 -->
+  <div id="modal-item" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-backdrop" data-close="modal-item"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-item-title">商品を追加</h2>
+        <button type="button" class="btn-close" data-close="modal-item" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="input-item-name">商品名（必須）</label>
+          <input type="text" id="input-item-name" class="text-input" placeholder="例：サラダ油 900g" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-item-yomi">よみがな（並び替え用・自動入力）</label>
+          <input type="text" id="input-item-yomi" class="text-input" placeholder="入力すると自動で入ります（修正可）" autocomplete="off">
+          <div class="field-hint">あいうえお順の並び替えに使います。空欄のままでも保存できます。</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">カテゴリ</label>
+          <div id="item-category-buttons" class="choice-grid"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-item-memo">ひとことメモ（任意）</label>
+          <input type="text" id="input-item-memo" class="text-input" placeholder="例：赤ラベル、100枚入り など" autocomplete="off">
+        </div>
+
+        <div id="item-form-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-save-item" class="btn btn-primary btn-lg">保存する</button>
+        <button type="button" id="btn-delete-item" class="btn btn-danger-outline hidden">この商品を削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル3：お店の追加・編集 -->
+  <div id="modal-store" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-store-title">
+    <div class="modal-backdrop" data-close="modal-store"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-store-title">お店を追加</h2>
+        <button type="button" class="btn-close" data-close="modal-store" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="input-store-name">お店の名前（必須）</label>
+          <input type="text" id="input-store-name" class="text-input" placeholder="例：〇〇スーパー" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">お店の場所（GPS自動選択用・任意）</label>
+          <button type="button" id="btn-capture-store-gps" class="btn btn-secondary btn-block">📍 いまいる場所を登録する</button>
+          <div id="store-gps-display" class="gps-display">位置情報：未登録（手動選択のみ）</div>
+          <button type="button" id="btn-clear-store-gps" class="btn-inline hidden">位置情報を消す</button>
+
+          <details class="fold-box">
+            <summary>緯度・経度を手動で入力する</summary>
+            <div class="fold-body coord-grid">
+              <div>
+                <label class="sub-label" for="input-store-lat">緯度（例：35.123456）</label>
+                <input type="text" id="input-store-lat" class="text-input" inputmode="decimal" placeholder="35.000000">
+              </div>
+              <div>
+                <label class="sub-label" for="input-store-lng">経度（例：137.123456）</label>
+                <input type="text" id="input-store-lng" class="text-input" inputmode="decimal" placeholder="137.000000">
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div id="store-form-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-save-store" class="btn btn-primary btn-lg">保存する</button>
+        <button type="button" id="btn-delete-store" class="btn btn-danger-outline hidden">このお店を削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル4：カテゴリの追加・編集 -->
+  <div id="modal-category" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-category-title">
+    <div class="modal-backdrop" data-close="modal-category"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-category-title">カテゴリを追加</h2>
+        <button type="button" class="btn-close" data-close="modal-category" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="input-category-name">カテゴリ名（必須）</label>
+          <input type="text" id="input-category-name" class="text-input" placeholder="例：飲料、資材 など" autocomplete="off">
+        </div>
+        <div id="category-form-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-save-category" class="btn btn-primary btn-lg">保存する</button>
+        <button type="button" id="btn-delete-category" class="btn btn-danger-outline hidden">このカテゴリを削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
