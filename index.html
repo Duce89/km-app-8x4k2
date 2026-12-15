@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1b6b3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="買い物表">
   <title>買い物表</title>
   <link rel="manifest" href="./manifest.json">
@@ -31,6 +31,17 @@
   <main class="app-main">
     <!-- タブ1：一覧画面 -->
     <section id="view-list" class="view active" aria-label="買い物表一覧">
+      <!-- 検索バー -->
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" id="input-search" class="search-input" placeholder="商品名・読み仮名・メモで検索" autocomplete="off">
+        <button type="button" id="btn-clear-search" class="btn-search-clear hidden" aria-label="検索をクリア">✕</button>
+      </div>
+      <div id="search-active-bar" class="search-active-bar hidden">
+        <span id="search-active-text">全カテゴリから検索中</span>
+        <button type="button" id="btn-reset-search" class="btn-inline">検索を解除</button>
+      </div>
+
       <!-- カテゴリ絞り込み -->
       <div class="category-bar" id="category-tabs" role="tablist" aria-label="カテゴリ絞り込み"></div>
 
@@ -61,14 +72,14 @@
       </div>
     </section>
 
-    <!-- タブ2：管理画面（商品・お店・カテゴリ） -->
-    <section id="view-manage" class="view" aria-label="商品・お店・カテゴリの管理">
+    <!-- タブ2：管理画面（商品・店舗・カテゴリ） -->
+    <section id="view-manage" class="view" aria-label="商品・店舗・カテゴリの管理">
       <div class="manage-section">
         <div class="section-head">
-          <h2>お店一覧</h2>
-          <button type="button" id="btn-open-add-store" class="btn btn-primary btn-sm">＋ お店を追加</button>
+          <h2>店舗一覧</h2>
+          <button type="button" id="btn-open-add-store" class="btn btn-primary btn-sm">＋ 店舗を追加</button>
         </div>
-        <p class="section-note">よく行くお店の位置情報を登録すると、価格入力時に自動で選ばれます。</p>
+        <p class="section-note">よく行く店舗の位置情報を登録すると、価格登録時に自動で選択されます。</p>
         <div id="manage-store-list" class="manage-list"></div>
       </div>
 
@@ -86,15 +97,15 @@
           <h2>商品を追加</h2>
           <button type="button" id="btn-manage-add-item" class="btn btn-primary btn-sm">＋ 商品を追加</button>
         </div>
-        <p class="section-note">登録済みの商品の編集・削除は「一覧」画面の各カード右上にある「編集」から行えます。</p>
+        <p class="section-note">登録済み商品の編集・削除は「一覧」画面の各カード右上にある「編集」から行えます。</p>
       </div>
     </section>
 
-    <!-- タブ3：設定画面（バックアップ・復元・GPS距離・更新） -->
+    <!-- タブ3：設定画面（バックアップ・復元・GPS範囲・更新） -->
     <section id="view-settings" class="view" aria-label="設定とバックアップ">
       <div class="manage-section">
         <h2>GPS自動選択の範囲</h2>
-        <p class="section-note">現在地からこの距離以内にある一番近いお店を自動で選びます。範囲外の場合は手動で選びます。</p>
+        <p class="section-note">現在地からこの距離以内にある最寄りの登録店舗を自動で選択します。範囲外の場合は手動で選択します。</p>
         <div class="gps-radius-group" id="gps-radius-group">
           <button type="button" class="btn-choice" data-radius="200">200m</button>
           <button type="button" class="btn-choice" data-radius="300">300m（標準）</button>
@@ -116,7 +127,7 @@
         <p class="section-note">保存したバックアップファイルや初期データを読み込みます（現在のデータは上書きされます）。</p>
         <div class="stack-buttons">
           <label class="btn btn-secondary file-btn-label">
-            ファイルを選んで読み込む
+            ファイルを選択して読み込む
             <input type="file" id="input-import-file" accept=".json,application/json" hidden>
           </label>
         </div>
@@ -131,7 +142,7 @@
 
       <div class="manage-section">
         <h2>アプリ情報・更新</h2>
-        <p class="version-info">バージョン：<span id="app-version-label">1.0.0</span></p>
+        <p class="version-info">バージョン：<span id="app-version-label">1.1.0</span></p>
         <div class="stack-buttons">
           <button type="button" id="btn-check-update" class="btn btn-secondary">アプリの更新を確認する</button>
           <button type="button" id="btn-reset-all" class="btn btn-danger-outline">すべてのデータを初期化する</button>
@@ -148,7 +159,7 @@
     </button>
     <button type="button" class="nav-btn" data-tab="manage">
       <span class="nav-icon" aria-hidden="true">🏪</span>
-      <span class="nav-label">お店・分類</span>
+      <span class="nav-label">店舗・分類</span>
     </button>
     <button type="button" class="nav-btn" data-tab="settings">
       <span class="nav-icon" aria-hidden="true">⚙️</span>
@@ -156,12 +167,12 @@
     </button>
   </nav>
 
-  <!-- モーダル1：価格を入れる／編集 -->
+  <!-- モーダル1：価格登録／編集 -->
   <div id="modal-price" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-price-title">
     <div class="modal-backdrop" data-close="modal-price"></div>
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 id="modal-price-title">価格を入れる</h2>
+        <h2 id="modal-price-title">価格を登録</h2>
         <button type="button" class="btn-close" data-close="modal-price" aria-label="閉じる">✕</button>
       </div>
       <div class="modal-body">
@@ -176,13 +187,17 @@
           <button type="button" id="btn-retry-gps" class="btn-inline">再取得</button>
         </div>
 
-        <!-- お店選択 -->
+        <!-- 店舗選択 -->
         <div class="form-group">
-          <label class="form-label">お店を選ぶ（1タップで変更できます）</label>
+          <label class="form-label">店舗を選択（1タップで変更可能）</label>
           <div id="price-store-buttons" class="choice-grid"></div>
           <div id="price-no-store-guide" class="inline-guide hidden">
-            <p>まだお店が登録されていません。</p>
-            <button type="button" id="btn-goto-add-store-from-price" class="btn btn-secondary btn-sm">＋ お店を登録する</button>
+            <p>まだ店舗が登録されていません。</p>
+            <button type="button" id="btn-goto-add-store-from-price" class="btn btn-secondary btn-sm">＋ 店舗を登録する</button>
+          </div>
+          <div id="existing-variants-box" class="variants-box hidden">
+            <div class="variants-label">この店舗の登録済み規格（タップで呼び出し）：</div>
+            <div id="existing-variants-list" class="choice-grid"></div>
           </div>
         </div>
 
@@ -198,22 +213,36 @@
 
         <!-- 税込計算ボタン -->
         <div class="tax-box">
-          <div class="tax-label">税抜価格を入れた場合（端数切り捨て）：</div>
+          <div class="tax-label">税抜価格を入力した場合（端数切り捨て）：</div>
           <div class="tax-buttons">
             <button type="button" id="btn-tax-8" class="btn btn-tax">＋8%（食品など）</button>
             <button type="button" id="btn-tax-10" class="btn btn-tax">＋10%（日用品など）</button>
           </div>
           <div id="tax-applied-banner" class="tax-applied hidden">
             <span id="tax-applied-text"></span>
-            <button type="button" id="btn-tax-undo" class="btn-inline">税抜に戻す</button>
+            <button type="button" id="btn-tax-undo" class="btn-inline">税抜価格に戻す</button>
           </div>
+        </div>
+
+        <!-- 容量・数量入力（任意・単価比較用） -->
+        <div class="volume-box">
+          <div class="volume-head">
+            <label class="form-label" for="input-price-volume">容量・数量（任意・単価比較用）</label>
+            <button type="button" id="btn-clear-volume" class="btn-inline hidden">指定なしに戻す</button>
+          </div>
+          <div class="volume-input-row">
+            <input type="text" id="input-price-volume" class="volume-input" inputmode="decimal" placeholder="例：900" autocomplete="off">
+            <div id="volume-unit-buttons" class="unit-grid"></div>
+          </div>
+          <div id="unit-price-preview" class="unit-price-preview hidden"></div>
+          <div class="field-hint">容量や枚数を入れると単価を自動計算し、容量違いでも実質最安を比較できます。</div>
         </div>
 
         <div id="price-form-error" class="form-error hidden" role="alert"></div>
       </div>
       <div class="modal-footer">
-        <button type="button" id="btn-save-price" class="btn btn-primary btn-lg">この価格で保存する</button>
-        <button type="button" id="btn-delete-price" class="btn btn-danger-outline hidden">このお店の価格を消す</button>
+        <button type="button" id="btn-save-price" class="btn btn-primary btn-lg">この価格を保存する</button>
+        <button type="button" id="btn-delete-price" class="btn btn-danger-outline hidden">この価格を削除する</button>
       </div>
     </div>
   </div>
@@ -229,13 +258,13 @@
       <div class="modal-body">
         <div class="form-group">
           <label class="form-label" for="input-item-name">商品名（必須）</label>
-          <input type="text" id="input-item-name" class="text-input" placeholder="例：サラダ油 900g" autocomplete="off">
+          <input type="text" id="input-item-name" class="text-input" placeholder="例：サラダ油" autocomplete="off">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="input-item-yomi">よみがな（並び替え用・自動入力）</label>
+          <label class="form-label" for="input-item-yomi">読み仮名（並び替え・検索用・自動入力）</label>
           <input type="text" id="input-item-yomi" class="text-input" placeholder="入力すると自動で入ります（修正可）" autocomplete="off">
-          <div class="field-hint">あいうえお順の並び替えに使います。空欄のままでも保存できます。</div>
+          <div class="field-hint">あいうえお順の並び替えと検索に使用します。空欄のままでも保存できます。</div>
         </div>
 
         <div class="form-group">
@@ -244,8 +273,8 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="input-item-memo">ひとことメモ（任意）</label>
-          <input type="text" id="input-item-memo" class="text-input" placeholder="例：赤ラベル、100枚入り など" autocomplete="off">
+          <label class="form-label" for="input-item-memo">メモ（任意）</label>
+          <input type="text" id="input-item-memo" class="text-input" placeholder="例：キャノーラ油、大きめサイズ など" autocomplete="off">
         </div>
 
         <div id="item-form-error" class="form-error hidden" role="alert"></div>
@@ -257,25 +286,25 @@
     </div>
   </div>
 
-  <!-- モーダル3：お店の追加・編集 -->
+  <!-- モーダル3：店舗の追加・編集 -->
   <div id="modal-store" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-store-title">
     <div class="modal-backdrop" data-close="modal-store"></div>
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2 id="modal-store-title">お店を追加</h2>
+        <h2 id="modal-store-title">店舗を追加</h2>
         <button type="button" class="btn-close" data-close="modal-store" aria-label="閉じる">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label" for="input-store-name">お店の名前（必須）</label>
+          <label class="form-label" for="input-store-name">店舗名（必須）</label>
           <input type="text" id="input-store-name" class="text-input" placeholder="例：〇〇スーパー" autocomplete="off">
         </div>
 
         <div class="form-group">
-          <label class="form-label">お店の場所（GPS自動選択用・任意）</label>
-          <button type="button" id="btn-capture-store-gps" class="btn btn-secondary btn-block">📍 いまいる場所を登録する</button>
+          <label class="form-label">店舗の位置情報（GPS自動選択用・任意）</label>
+          <button type="button" id="btn-capture-store-gps" class="btn btn-secondary btn-block">📍 現在地を登録する</button>
           <div id="store-gps-display" class="gps-display">位置情報：未登録（手動選択のみ）</div>
-          <button type="button" id="btn-clear-store-gps" class="btn-inline hidden">位置情報を消す</button>
+          <button type="button" id="btn-clear-store-gps" class="btn-inline hidden">位置情報を削除</button>
 
           <details class="fold-box">
             <summary>緯度・経度を手動で入力する</summary>
@@ -296,7 +325,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-save-store" class="btn btn-primary btn-lg">保存する</button>
-        <button type="button" id="btn-delete-store" class="btn btn-danger-outline hidden">このお店を削除する</button>
+        <button type="button" id="btn-delete-store" class="btn btn-danger-outline hidden">この店舗を削除する</button>
       </div>
     </div>
   </div>
