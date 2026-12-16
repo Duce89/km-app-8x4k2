@@ -142,7 +142,7 @@
 
       <div class="manage-section">
         <h2>アプリ情報・更新</h2>
-        <p class="version-info">バージョン：<span id="app-version-label">1.1.0</span></p>
+        <p class="version-info">バージョン：<span id="app-version-label">1.2.0</span></p>
         <div class="stack-buttons">
           <button type="button" id="btn-check-update" class="btn btn-secondary">アプリの更新を確認する</button>
           <button type="button" id="btn-reset-all" class="btn btn-danger-outline">すべてのデータを初期化する</button>
@@ -178,7 +178,6 @@
       <div class="modal-body">
         <div class="target-item-box">
           <div class="target-item-name" id="price-item-name"></div>
-          <div class="target-item-memo" id="price-item-memo"></div>
         </div>
 
         <!-- GPSステータス -->
@@ -238,6 +237,13 @@
           <div class="field-hint">容量や枚数を入れると単価を自動計算し、容量違いでも実質最安を比較できます。</div>
         </div>
 
+        <!-- 価格メモ（任意） -->
+        <div class="form-group">
+          <label class="form-label" for="input-price-memo">メモ（任意）</label>
+          <input type="text" id="input-price-memo" class="text-input" placeholder="例：メーカー名、特売、1人1点限り など" autocomplete="off">
+          <div class="field-hint">この店舗の価格に関する目印や条件を残せます（検索対象にもなります）。</div>
+        </div>
+
         <div id="price-form-error" class="form-error hidden" role="alert"></div>
       </div>
       <div class="modal-footer">
@@ -270,11 +276,6 @@
         <div class="form-group">
           <label class="form-label">カテゴリ</label>
           <div id="item-category-buttons" class="choice-grid"></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="input-item-memo">メモ（任意）</label>
-          <input type="text" id="input-item-memo" class="text-input" placeholder="例：キャノーラ油、大きめサイズ など" autocomplete="off">
         </div>
 
         <div id="item-form-error" class="form-error hidden" role="alert"></div>

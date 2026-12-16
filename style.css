@@ -320,11 +320,6 @@ body {
   border-radius: 6px;
 }
 
-.card-memo {
-  font-size: 14px;
-  color: var(--text-sub);
-}
-
 .btn-card-edit {
   flex: 0 0 auto;
   background: #f0f3f1;
@@ -422,6 +417,13 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: var(--primary-dark);
+}
+
+.price-memo-sub {
+  font-size: 13px;
+  color: var(--text-sub);
+  word-break: break-word;
+  line-height: 1.35;
 }
 
 .price-row-right {
@@ -912,12 +914,6 @@ body {
   font-weight: 800;
 }
 
-.target-item-memo {
-  font-size: 14px;
-  color: var(--text-sub);
-  margin-top: 2px;
-}
-
 .gps-status-row {
   display: flex;
   align-items: center;
@@ -1077,7 +1073,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .volume-head {

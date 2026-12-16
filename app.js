@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const STORAGE_KEY = 'kaimonohyo_data_v1';
   const PREF_KEY = 'kaimonohyo_pref_v1';
   const OTHER_CAT_ID = 'cat_other';
@@ -85,12 +85,6 @@
     return `${volume}${unit}`;
   }
 
-  /**
-   * 比較可能な基準単位グループと1基準単位あたり単価・表示テキストを返す
-   * - g / kg -> group: 'weight', 100gあたり単価
-   * - ml / L -> group: 'liquid', 100mlあたり単価
-   * - 枚 / 個 / 本 / m -> 各単位ごと 1単位あたり単価
-   */
   function calcUnitPriceInfo(price, volume, unit) {
     if (!price || !volume || !unit || volume <= 0) return null;
     if (unit === 'g') {
@@ -139,7 +133,7 @@
   }
 
   // -----------------------------
-  // 保存・読み込み（v1.0.0データとも完全互換）
+  // 保存・読み込み（v1.0.0 / v1.1.0データとも互換）
   // -----------------------------
   function loadData() {
     try {
@@ -173,7 +167,6 @@
       name: String(it.name),
       yomi: typeof it.yomi === 'string' ? it.yomi : '',
       categoryId: validCatIds.has(it.categoryId) ? it.categoryId : OTHER_CAT_ID,
-      memo: typeof it.memo === 'string' ? it.memo : '',
       createdAt: it.createdAt || new Date().toISOString()
     })) : [];
 
@@ -202,6 +195,7 @@
             price: Math.floor(p),
             volume,
             unit,
+            memo: typeof rec.memo === 'string' ? rec.memo : '',
             updatedAt: rec.updatedAt || new Date().toISOString()
           };
         }
@@ -338,7 +332,7 @@
   }
 
   // -----------------------------
-  // 描画：メイン一覧（検索＋カテゴリ＋単価比較）
+  // 描画：メイン一覧（検索＋カテゴリ＋単価比較＋価格メモ）
   // -----------------------------
   function renderCategoryTabs() {
     const container = document.getElementById('category-tabs');
@@ -385,7 +379,9 @@
 
     let filtered = data.items.filter(it => {
       if (isSearching) {
-        const targetText = normalizeForSearch(`${it.name} ${it.yomi} ${it.memo}`);
+        const priceMap = data.prices[it.id] || {};
+        const priceMemos = Object.values(priceMap).map(rec => rec.memo || '').join(' ');
+        const targetText = normalizeForSearch(`${it.name} ${it.yomi} ${priceMemos}`);
         return targetText.includes(normQuery);
       }
       return activeCategory === 'all' || it.categoryId === activeCategory;
@@ -442,13 +438,13 @@
             price: rec.price,
             volume: rec.volume || null,
             unit: rec.unit || '',
+            memo: rec.memo || '',
             unitInfo,
             updatedAt: rec.updatedAt
           };
         })
         .filter(Boolean);
 
-      // 全件が同じ単位グループ（例：すべて重量g/kg、またはすべて容量ml/L）なら実質単価で比較
       const allHaveUnit = entries.length > 0 && entries.every(e => e.unitInfo !== null);
       const canCompareByUnitPrice = allHaveUnit && new Set(entries.map(e => e.unitInfo.group)).size === 1;
 
@@ -484,6 +480,7 @@
                       ${volLabel ? `<span class="volume-badge">${escapeHtml(volLabel)}</span>` : ''}
                     </div>
                     ${en.unitInfo ? `<div class="unit-price-sub">${escapeHtml(en.unitInfo.label)}</div>` : ''}
+                    ${en.memo ? `<div class="price-memo-sub">メモ：${escapeHtml(en.memo)}</div>` : ''}
                   </div>
                   <div class="price-row-right">
                     <span class="price-value">${en.price.toLocaleString('ja-JP')}円</span>
@@ -502,7 +499,6 @@
               <h3 class="card-name">${escapeHtml(item.name)}</h3>
               <div class="card-meta">
                 <span class="cat-badge">${escapeHtml(getCategoryName(item.categoryId))}</span>
-                ${item.memo ? `<span class="card-memo">${escapeHtml(item.memo)}</span>` : ''}
               </div>
             </div>
             <button type="button" class="btn-card-edit" data-action="edit-item" data-item-id="${escapeHtml(item.id)}">編集</button>
@@ -613,7 +609,7 @@
   }
 
   // -----------------------------
-  // モーダル1：価格登録（GPS自動選択＋税込計算＋容量単価）
+  // モーダル1：価格登録（GPS自動選択＋税込計算＋容量単価＋メモ）
   // -----------------------------
   function openPriceModal(itemId, presetEntryKey) {
     const item = data.items.find(it => it.id === itemId);
@@ -633,13 +629,11 @@
 
     document.getElementById('modal-price-title').textContent = existingRec ? '価格を編集' : '価格を登録';
     document.getElementById('price-item-name').textContent = item.name;
-    const memoEl = document.getElementById('price-item-memo');
-    memoEl.textContent = item.memo || '';
-    memoEl.classList.toggle('hidden', !item.memo);
 
     document.getElementById('price-form-error').classList.add('hidden');
     document.getElementById('input-price-value').value = existingRec ? String(existingRec.price) : '';
     document.getElementById('input-price-volume').value = (existingRec && existingRec.volume) ? String(existingRec.volume) : '';
+    document.getElementById('input-price-memo').value = (existingRec && existingRec.memo) ? existingRec.memo : '';
     resetTaxUi();
 
     renderVolumeUnitButtons();
@@ -743,6 +737,7 @@
     const variantsList = document.getElementById('existing-variants-list');
     const inputEl = document.getElementById('input-price-value');
     const volEl = document.getElementById('input-price-volume');
+    const memoEl = document.getElementById('input-price-memo');
 
     const { itemId, selectedStoreId, editingEntryKey } = priceModalState;
     delBtn.classList.toggle('hidden', !editingEntryKey);
@@ -763,7 +758,6 @@
       return;
     }
 
-    // この店舗に既存の規格がある場合、ワンタップで呼び出せるボタンを表示
     variantsBox.classList.remove('hidden');
     variantsList.innerHTML = storeEntries.map(en => {
       const label = formatVolumeLabel(en.volume, en.unit) || '規格なし';
@@ -785,6 +779,7 @@
         priceModalState.editingEntryKey = key;
         inputEl.value = String(rec.price);
         volEl.value = rec.volume ? String(rec.volume) : '';
+        memoEl.value = rec.memo || '';
         priceModalState.selectedUnit = rec.unit || '';
         resetTaxUi();
         renderVolumeUnitButtons();
@@ -793,7 +788,6 @@
       });
     });
 
-    // まだ入力欄が空で1件だけある場合は現在価格ヒントを表示
     if (!editingEntryKey && storeEntries.length === 1) {
       const only = storeEntries[0];
       const volText = formatVolumeLabel(only.volume, only.unit);
@@ -935,6 +929,8 @@
       return;
     }
 
+    const memo = document.getElementById('input-price-memo').value.trim();
+
     if (!data.prices[itemId]) data.prices[itemId] = {};
 
     const newKey = makePriceEntryKey(selectedStoreId, volNum, selectedUnit);
@@ -947,6 +943,7 @@
       price: Math.floor(priceNum),
       volume: volNum,
       unit: volNum ? selectedUnit : '',
+      memo,
       updatedAt: new Date().toISOString()
     };
 
@@ -995,7 +992,6 @@
     document.getElementById('modal-item-title').textContent = existing ? '商品を編集' : '商品を追加';
     document.getElementById('input-item-name').value = existing ? existing.name : '';
     document.getElementById('input-item-yomi').value = existing ? existing.yomi : '';
-    document.getElementById('input-item-memo').value = existing ? existing.memo : '';
     document.getElementById('item-form-error').classList.add('hidden');
     document.getElementById('btn-delete-item').classList.toggle('hidden', !existing);
 
@@ -1083,7 +1079,6 @@
 
     const name = document.getElementById('input-item-name').value.trim();
     const yomi = katakanaToHiragana(document.getElementById('input-item-yomi').value.trim());
-    const memo = document.getElementById('input-item-memo').value.trim();
 
     if (!name) {
       errEl.textContent = '商品名を入力してください。';
@@ -1097,7 +1092,6 @@
         target.name = name;
         target.yomi = yomi;
         target.categoryId = itemModalState.selectedCategoryId;
-        target.memo = memo;
       }
       showToast('商品を更新しました');
     } else {
@@ -1106,7 +1100,6 @@
         name,
         yomi,
         categoryId: itemModalState.selectedCategoryId,
-        memo,
         createdAt: new Date().toISOString()
       });
       showToast('商品を追加しました');
